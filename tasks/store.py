@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 
 @dataclass(frozen=True)
@@ -13,6 +13,7 @@ class Task:
     title: str
     done: bool
     created_at: str
+    due: str | None = None
 
 
 class TaskError(Exception):
@@ -20,17 +21,31 @@ class TaskError(Exception):
 
 
 def _task(row: sqlite3.Row) -> Task:
-    return Task(row["id"], row["title"], bool(row["done"]), row["created_at"])
+    return Task(row["id"], row["title"], bool(row["done"]), row["created_at"], row["due"])
 
 
-def add(conn: sqlite3.Connection, title: str) -> Task:
+def _check_due(due: str) -> None:
+    try:
+        valid = date.fromisoformat(due).isoformat() == due
+    except ValueError:
+        valid = False
+    if not valid:
+        raise TaskError(f"due date {due!r} is not a valid YYYY-MM-DD date")
+
+
+def add(conn: sqlite3.Connection, title: str, due: str | None = None) -> Task:
+    """Add a task; due, if given, must be a calendar date written YYYY-MM-DD."""
     title = title.strip()
     if not title:
         raise TaskError("a task needs a title")
+    if due is not None:
+        _check_due(due)
     now = datetime.now(UTC).isoformat(timespec="seconds")
     with conn:
-        cur = conn.execute("INSERT INTO tasks (title, created_at) VALUES (?, ?)", (title, now))
-    return Task(cur.lastrowid, title, False, now)
+        cur = conn.execute(
+            "INSERT INTO tasks (title, created_at, due) VALUES (?, ?, ?)", (title, now, due)
+        )
+    return Task(cur.lastrowid, title, False, now, due)
 
 
 def tasks(conn: sqlite3.Connection, *, include_done: bool = False) -> list[Task]:
