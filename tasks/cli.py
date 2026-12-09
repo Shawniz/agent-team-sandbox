@@ -9,9 +9,13 @@ from tasks import db, store
 
 
 def _attach_due_value(argv: list[str]) -> list[str]:
-    """Rewrite `--due X` as `--due=X`, so a value starting with "-" reaches the date check."""
+    """Rewrite `--due X` as `--due=X`, so a value starting with "-" reaches the date check.
+
+    Only options before an end-of-options `--` are rewritten; after it, `--due` is title text.
+    """
     out = list(argv)
-    if "--due" in out[:-1]:
+    options = out[: out.index("--")] if "--" in out else out
+    if "--due" in options[:-1]:
         i = out.index("--due")
         out[i : i + 2] = [f"--due={out[i + 1]}"]
     return out

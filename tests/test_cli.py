@@ -30,6 +30,11 @@ def test_add_without_due_lists_as_before(run):
     assert run("list")[1] == "[ ] #1 buy milk\n"
 
 
+def test_a_title_after_double_dash_is_kept_literally_even_if_it_looks_like_due(run):
+    assert run("add", "--", "--due", "tomorrow") == (0, "Added #1: --due tomorrow\n", "")
+    assert run("list")[1] == "[ ] #1 --due tomorrow\n"
+
+
 @pytest.mark.parametrize("bad", ["31/12/2026", "2026-02-30", "2026-1-5", "20261231", "-0001-01-01"])
 def test_an_invalid_due_date_is_refused_and_nothing_is_stored(run, bad):
     code, out, err = run("add", "buy", "milk", "--due", bad)
