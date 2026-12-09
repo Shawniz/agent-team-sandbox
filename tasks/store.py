@@ -6,6 +6,8 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+PRIORITIES = ("low", "medium", "high")
+
 
 @dataclass(frozen=True)
 class Task:
@@ -13,6 +15,7 @@ class Task:
     title: str
     done: bool
     created_at: str
+    priority: str
 
 
 class TaskError(Exception):
@@ -20,17 +23,22 @@ class TaskError(Exception):
 
 
 def _task(row: sqlite3.Row) -> Task:
-    return Task(row["id"], row["title"], bool(row["done"]), row["created_at"])
+    return Task(row["id"], row["title"], bool(row["done"]), row["created_at"], row["priority"])
 
 
-def add(conn: sqlite3.Connection, title: str) -> Task:
+def add(conn: sqlite3.Connection, title: str, priority: str = "medium") -> Task:
     title = title.strip()
     if not title:
         raise TaskError("a task needs a title")
+    if priority not in PRIORITIES:
+        raise TaskError(f"priority must be one of {', '.join(PRIORITIES)}")
     now = datetime.now(UTC).isoformat(timespec="seconds")
     with conn:
-        cur = conn.execute("INSERT INTO tasks (title, created_at) VALUES (?, ?)", (title, now))
-    return Task(cur.lastrowid, title, False, now)
+        cur = conn.execute(
+            "INSERT INTO tasks (title, created_at, priority) VALUES (?, ?, ?)",
+            (title, now, priority),
+        )
+    return Task(cur.lastrowid, title, False, now, priority)
 
 
 def tasks(conn: sqlite3.Connection, *, include_done: bool = False) -> list[Task]:

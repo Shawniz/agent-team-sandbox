@@ -38,3 +38,15 @@ def test_completing_a_missing_task_is_refused_and_changes_nothing(conn):
     with pytest.raises(store.TaskError, match="no task #99"):
         store.complete(conn, 99)
     assert store.tasks(conn, include_done=True) == [task]
+
+
+def test_add_records_the_priority_and_defaults_to_medium(conn):
+    assert store.add(conn, "a", priority="high").priority == "high"
+    assert store.add(conn, "b").priority == "medium"
+    assert [t.priority for t in store.tasks(conn)] == ["high", "medium"]
+
+
+def test_an_unknown_priority_is_refused_and_adds_nothing(conn):
+    with pytest.raises(store.TaskError, match="low, medium, high"):
+        store.add(conn, "a", priority="urgent")
+    assert store.tasks(conn, include_done=True) == []

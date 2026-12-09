@@ -3,8 +3,8 @@ from tasks import db
 
 def test_connect_applies_the_migrations(conn):
     names = {row[0] for row in conn.execute("SELECT name FROM migrations")}
-    assert names == {"001_tasks.sql"}
-    conn.execute("SELECT id, title, done, created_at FROM tasks")
+    assert names == {"001_tasks.sql", "002_task_priority.sql"}
+    conn.execute("SELECT id, title, done, created_at, priority FROM tasks")
 
 
 def test_migrations_apply_once_in_name_order(tmp_path):
@@ -21,3 +21,11 @@ def test_migrations_apply_once_in_name_order(tmp_path):
 def test_default_path_follows_tasks_db(monkeypatch, tmp_path):
     monkeypatch.setenv("TASKS_DB", str(tmp_path / "mine.db"))
     assert db.default_path() == tmp_path / "mine.db"
+
+
+def test_upgrading_an_old_database_keeps_its_tasks_as_medium(tmp_path, old_db):
+    path = tmp_path / "old.db"
+    old_db(path)
+    conn = db.connect(path)
+    rows = conn.execute("SELECT id, title, priority FROM tasks").fetchall()
+    assert [tuple(r) for r in rows] == [(1, "buy milk", "medium")]
