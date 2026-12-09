@@ -30,8 +30,17 @@ def migrate(conn: sqlite3.Connection, folder: Path = MIGRATIONS) -> list[str]:
     for file in sorted(folder.glob("*.sql")):
         if file.name in done:
             continue
-        with conn:
-            conn.executescript(file.read_text())
-            conn.execute("INSERT INTO migrations (name) VALUES (?)", (file.name,))
+        # executescript runs each statement in autocommit, so wrap the script and its
+        # ledger entry in one explicit transaction: a failure leaves neither behind.
+        name = file.name.replace("'", "''")
+        try:
+            conn.executescript(
+                f"BEGIN;\n{file.read_text()}\n"
+                f"INSERT INTO migrations (name) VALUES ('{name}');\nCOMMIT;"
+            )
+        except sqlite3.Error:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
         applied.append(file.name)
     return applied

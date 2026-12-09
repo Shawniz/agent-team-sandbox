@@ -8,6 +8,15 @@ import sys
 from tasks import db, store
 
 
+def _attach_due_value(argv: list[str]) -> list[str]:
+    """Rewrite `--due X` as `--due=X`, so a value starting with "-" reaches the date check."""
+    out = list(argv)
+    if "--due" in out[:-1]:
+        i = out.index("--due")
+        out[i : i + 2] = [f"--due={out[i + 1]}"]
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tasks", description="a small to-do list")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -19,7 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     for name, text in [("done", "mark a task finished"), ("rm", "remove a task")]:
         cmd = sub.add_parser(name, help=text)
         cmd.add_argument("id", type=int)
-    args = parser.parse_args(argv)
+    args = parser.parse_args(_attach_due_value(sys.argv[1:] if argv is None else argv))
 
     conn = db.connect(db.default_path())
     try:

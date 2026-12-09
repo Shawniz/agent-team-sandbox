@@ -1,6 +1,8 @@
 import shutil
 import sqlite3
 
+import pytest
+
 from tasks import db, store
 
 
@@ -41,3 +43,20 @@ def test_a_database_from_before_due_dates_keeps_its_tasks(tmp_path):
     new = store.add(conn, "new", due="2026-12-31")
     assert [(t.title, t.due) for t in store.tasks(conn)] == [("old", None), ("new", "2026-12-31")]
     assert new.due == "2026-12-31"
+
+
+def test_a_failed_migration_leaves_nothing_behind_and_can_be_retried(tmp_path):
+    folder = tmp_path / "m"
+    folder.mkdir()
+    (folder / "001_a.sql").write_text("CREATE TABLE t (a TEXT);")
+    conn = db.connect(tmp_path / "x.db")
+    db.migrate(conn, folder)
+    broken = folder / "002_b.sql"
+    broken.write_text("ALTER TABLE t ADD COLUMN b TEXT;\nSELECT * FROM missing;")
+    with pytest.raises(sqlite3.OperationalError):
+        db.migrate(conn, folder)
+    assert [row[1] for row in conn.execute("PRAGMA table_info(t)")] == ["a"]
+
+    broken.write_text("ALTER TABLE t ADD COLUMN b TEXT;")
+    assert db.migrate(conn, folder) == ["002_b.sql"]
+    conn.execute("SELECT a, b FROM t")
