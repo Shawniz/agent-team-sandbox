@@ -9,3 +9,9 @@ def test_add_list_done(run):
 def test_errors_go_to_stderr_with_exit_1(run):
     assert run("rm", "5") == (1, "", "tasks: no task #5\n")
     assert run("add", " ") == (1, "", "tasks: a task needs a title\n")
+
+
+def test_done_on_a_missing_task_fails_like_rm_and_changes_nothing(run):
+    run("add", "buy", "milk")
+    assert run("done", "99") == (1, "", "tasks: no task #99\n")
+    assert run("list", "--all")[1] == "[ ] #1 buy milk\n"
