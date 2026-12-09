@@ -22,6 +22,9 @@
 	fast = make lint              # run by the pre-commit hook; leave out to skip
 	fix = make fix                # formatter + linter auto-fix; leave out if none
 
+[review]
+	requiredCheck = check        # this project's CI job (.github/workflows/ci.yml)
+
 [issue]
 	# issue-lint settings. Defaults shown.
 	# maxCriteria = 5

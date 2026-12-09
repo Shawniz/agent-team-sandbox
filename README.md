@@ -1,0 +1,16 @@
+# tasks
+
+A small to-do list for the terminal, stored in SQLite. This repo is the agent team's
+sandbox: a real but tiny project for its dry runs.
+
+```bash
+uv run tasks add buy milk     # Added #1: buy milk
+uv run tasks list             # open tasks; --all includes finished ones
+uv run tasks done 1
+uv run tasks rm 1
+```
+
+The database is `~/.tasks.db`, or `$TASKS_DB`. Its schema is built from `migrations/*.sql`,
+applied once each in name order.
+
+Develop: `make check` runs everything CI runs; `make fix` formats and fixes lint.

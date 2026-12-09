@@ -1,0 +1,42 @@
+"""The `tasks` command."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from tasks import db, store
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="tasks", description="a small to-do list")
+    sub = parser.add_subparsers(dest="command", required=True)
+    add = sub.add_parser("add", help="add a task")
+    add.add_argument("title", nargs="+")
+    ls = sub.add_parser("list", help="list open tasks")
+    ls.add_argument("--all", action="store_true", help="include finished tasks")
+    for name, text in [("done", "mark a task finished"), ("rm", "remove a task")]:
+        cmd = sub.add_parser(name, help=text)
+        cmd.add_argument("id", type=int)
+    args = parser.parse_args(argv)
+
+    conn = db.connect(db.default_path())
+    try:
+        if args.command == "add":
+            task = store.add(conn, " ".join(args.title))
+            print(f"Added #{task.id}: {task.title}")
+        elif args.command == "list":
+            for task in store.tasks(conn, include_done=args.all):
+                print(f"[{'x' if task.done else ' '}] #{task.id} {task.title}")
+        elif args.command == "done":
+            store.complete(conn, args.id)
+            print(f"Completed #{args.id}")
+        elif args.command == "rm":
+            store.remove(conn, args.id)
+            print(f"Removed #{args.id}")
+    except store.TaskError as e:
+        print(f"tasks: {e}", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    return 0

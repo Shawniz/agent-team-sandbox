@@ -1,0 +1,22 @@
+[project]
+name = "tasks"
+version = "0.1.0"
+description = "A small to-do list for the terminal, stored in SQLite."
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+tasks = "tasks.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
