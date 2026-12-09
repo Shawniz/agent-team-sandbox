@@ -43,7 +43,9 @@ def tasks(conn: sqlite3.Connection, *, include_done: bool = False) -> list[Task]
 
 def complete(conn: sqlite3.Connection, task_id: int) -> None:
     with conn:
-        conn.execute("UPDATE tasks SET done = 1 WHERE id = ?", (task_id,))
+        cur = conn.execute("UPDATE tasks SET done = 1 WHERE id = ?", (task_id,))
+    if cur.rowcount == 0:
+        raise TaskError(f"no task #{task_id}")
 
 
 def remove(conn: sqlite3.Connection, task_id: int) -> None:

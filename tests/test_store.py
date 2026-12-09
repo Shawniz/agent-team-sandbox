@@ -31,3 +31,10 @@ def test_remove(conn):
     assert store.tasks(conn, include_done=True) == []
     with pytest.raises(store.TaskError, match="no task #1"):
         store.remove(conn, task.id)
+
+
+def test_completing_a_missing_task_is_refused_and_changes_nothing(conn):
+    task = store.add(conn, "a")
+    with pytest.raises(store.TaskError, match="no task #99"):
+        store.complete(conn, 99)
+    assert store.tasks(conn, include_done=True) == [task]
