@@ -9,6 +9,11 @@ from datetime import UTC, datetime
 from tasks import db, store
 
 
+def _now() -> datetime:
+    """The time `list` measures ages from."""
+    return datetime.now(UTC)
+
+
 def _age(created_at: str, now: datetime) -> str:
     """How long ago created_at was, in the largest whole unit: 45d, 2h or 59m (never below 0m)."""
     minutes = max(0, int((now - datetime.fromisoformat(created_at)).total_seconds()) // 60)
@@ -38,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
             task = store.add(conn, " ".join(args.title), args.priority)
             print(f"Added #{task.id}: {task.title}")
         elif args.command == "list":
-            now = datetime.now(UTC)
+            now = _now()
             for task in store.tasks(conn, include_done=args.all):
                 mark = "x" if task.done else " "
                 age = _age(task.created_at, now)
