@@ -1,9 +1,12 @@
+import pytest
+
+
 def test_add_list_done(run):
     assert run("add", "buy", "milk") == (0, "Added #1: buy milk\n", "")
     run("add", "call", "mum")
     assert run("done", "1") == (0, "Completed #1\n", "")
-    assert run("list")[1] == "[ ] #2 call mum\n"
-    assert run("list", "--all")[1] == "[x] #1 buy milk\n[ ] #2 call mum\n"
+    assert run("list")[1] == "[ ] #2 (medium) call mum\n"
+    assert run("list", "--all")[1] == "[x] #1 (medium) buy milk\n[ ] #2 (medium) call mum\n"
 
 
 def test_errors_go_to_stderr_with_exit_1(run):
@@ -14,4 +17,36 @@ def test_errors_go_to_stderr_with_exit_1(run):
 def test_done_on_a_missing_task_fails_like_rm_and_changes_nothing(run):
     run("add", "buy", "milk")
     assert run("done", "99") == (1, "", "tasks: no task #99\n")
-    assert run("list", "--all")[1] == "[ ] #1 buy milk\n"
+    assert run("list", "--all")[1] == "[ ] #1 (medium) buy milk\n"
+
+
+def test_add_with_a_priority_shows_it_in_the_list(run):
+    assert run("add", "--priority", "high", "buy", "milk") == (0, "Added #1: buy milk\n", "")
+    assert run("list")[1] == "[ ] #1 (high) buy milk\n"
+
+
+def test_add_without_a_priority_is_medium(run):
+    run("add", "buy", "milk")
+    assert run("list")[1] == "[ ] #1 (medium) buy milk\n"
+
+
+def test_an_unknown_priority_exits_2_names_the_choices_and_adds_nothing(run):
+    with pytest.raises(SystemExit) as exc:
+        run("add", "--priority", "urgent", "buy", "milk")
+    assert exc.value.code == 2
+    _, out, err = run("list", "--all")
+    assert out == ""
+    assert all(p in err for p in ("low", "medium", "high"))
+
+
+def test_tasks_keep_id_order_each_with_its_own_priority(run):
+    for p in ("low", "high", "medium"):
+        run("add", "--priority", p, f"task {p}")
+    expected = "[ ] #1 (low) task low\n[ ] #2 (high) task high\n[ ] #3 (medium) task medium\n"
+    assert run("list")[1] == expected
+    assert run("list", "--all")[1] == expected
+
+
+def test_a_database_from_before_priorities_lists_its_tasks_as_medium(run, tmp_path, old_db):
+    old_db(tmp_path / "cli.db")
+    assert run("list")[1] == "[ ] #1 (medium) buy milk\n"

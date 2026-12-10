@@ -1,3 +1,6 @@
+import shutil
+import sqlite3
+
 import pytest
 
 from tasks import db
@@ -23,3 +26,20 @@ def run(tmp_path, monkeypatch, capsys):
         return code, out, err
 
     return run
+
+
+@pytest.fixture
+def old_db(tmp_path):
+    """Build a database at `path` as it was before priorities: only 001_tasks.sql, one task."""
+
+    def build(path):
+        folder = tmp_path / "old_migrations"
+        folder.mkdir(exist_ok=True)
+        shutil.copy(db.MIGRATIONS / "001_tasks.sql", folder)
+        conn = sqlite3.connect(path)
+        db.migrate(conn, folder)
+        conn.execute("INSERT INTO tasks (title, created_at) VALUES ('buy milk', 'then')")
+        conn.commit()
+        conn.close()
+
+    return build

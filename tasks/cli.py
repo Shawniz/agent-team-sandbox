@@ -13,6 +13,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     add = sub.add_parser("add", help="add a task")
     add.add_argument("title", nargs="+")
+    add.add_argument("--priority", choices=store.PRIORITIES, default="medium")
     ls = sub.add_parser("list", help="list open tasks")
     ls.add_argument("--all", action="store_true", help="include finished tasks")
     for name, text in [("done", "mark a task finished"), ("rm", "remove a task")]:
@@ -23,11 +24,11 @@ def main(argv: list[str] | None = None) -> int:
     conn = db.connect(db.default_path())
     try:
         if args.command == "add":
-            task = store.add(conn, " ".join(args.title))
+            task = store.add(conn, " ".join(args.title), args.priority)
             print(f"Added #{task.id}: {task.title}")
         elif args.command == "list":
             for task in store.tasks(conn, include_done=args.all):
-                print(f"[{'x' if task.done else ' '}] #{task.id} {task.title}")
+                print(f"[{'x' if task.done else ' '}] #{task.id} ({task.priority}) {task.title}")
         elif args.command == "done":
             store.complete(conn, args.id)
             print(f"Completed #{args.id}")
