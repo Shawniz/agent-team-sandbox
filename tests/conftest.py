@@ -38,7 +38,10 @@ def old_db(tmp_path):
         shutil.copy(db.MIGRATIONS / "001_tasks.sql", folder)
         conn = sqlite3.connect(path)
         db.migrate(conn, folder)
-        conn.execute("INSERT INTO tasks (title, created_at) VALUES ('buy milk', 'then')")
+        conn.execute(
+            "INSERT INTO tasks (title, created_at)"
+            " VALUES ('buy milk', strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now'))"
+        )
         conn.commit()
         conn.close()
 

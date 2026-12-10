@@ -4,8 +4,19 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import UTC, datetime
 
 from tasks import db, store
+
+
+def _age(created_at: str, now: datetime) -> str:
+    """How long ago created_at was, in the largest whole unit: 45d, 2h or 59m (never below 0m)."""
+    minutes = max(0, int((now - datetime.fromisoformat(created_at)).total_seconds()) // 60)
+    if minutes >= 24 * 60:
+        return f"{minutes // (24 * 60)}d"
+    if minutes >= 60:
+        return f"{minutes // 60}h"
+    return f"{minutes}m"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -27,8 +38,11 @@ def main(argv: list[str] | None = None) -> int:
             task = store.add(conn, " ".join(args.title), args.priority)
             print(f"Added #{task.id}: {task.title}")
         elif args.command == "list":
+            now = datetime.now(UTC)
             for task in store.tasks(conn, include_done=args.all):
-                print(f"[{'x' if task.done else ' '}] #{task.id} ({task.priority}) {task.title}")
+                mark = "x" if task.done else " "
+                age = _age(task.created_at, now)
+                print(f"[{mark}] #{task.id} ({task.priority}, {age}) {task.title}")
         elif args.command == "done":
             store.complete(conn, args.id)
             print(f"Completed #{args.id}")

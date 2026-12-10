@@ -1,12 +1,24 @@
+import sqlite3
+from datetime import UTC, datetime, timedelta
+
 import pytest
+
+
+def add_aged(tmp_path, title, ago, done=False):
+    """Insert a task into the CLI's database created `ago` before now."""
+    created = (datetime.now(UTC) - ago).isoformat(timespec="seconds")
+    with sqlite3.connect(tmp_path / "cli.db") as conn:
+        conn.execute(
+            "INSERT INTO tasks (title, created_at, done) VALUES (?, ?, ?)", (title, created, done)
+        )
 
 
 def test_add_list_done(run):
     assert run("add", "buy", "milk") == (0, "Added #1: buy milk\n", "")
     run("add", "call", "mum")
     assert run("done", "1") == (0, "Completed #1\n", "")
-    assert run("list")[1] == "[ ] #2 (medium) call mum\n"
-    assert run("list", "--all")[1] == "[x] #1 (medium) buy milk\n[ ] #2 (medium) call mum\n"
+    assert run("list")[1] == "[ ] #2 (medium, 0m) call mum\n"
+    assert run("list", "--all")[1] == "[x] #1 (medium, 0m) buy milk\n[ ] #2 (medium, 0m) call mum\n"
 
 
 def test_errors_go_to_stderr_with_exit_1(run):
@@ -17,17 +29,17 @@ def test_errors_go_to_stderr_with_exit_1(run):
 def test_done_on_a_missing_task_fails_like_rm_and_changes_nothing(run):
     run("add", "buy", "milk")
     assert run("done", "99") == (1, "", "tasks: no task #99\n")
-    assert run("list", "--all")[1] == "[ ] #1 (medium) buy milk\n"
+    assert run("list", "--all")[1] == "[ ] #1 (medium, 0m) buy milk\n"
 
 
 def test_add_with_a_priority_shows_it_in_the_list(run):
     assert run("add", "--priority", "high", "buy", "milk") == (0, "Added #1: buy milk\n", "")
-    assert run("list")[1] == "[ ] #1 (high) buy milk\n"
+    assert run("list")[1] == "[ ] #1 (high, 0m) buy milk\n"
 
 
 def test_add_without_a_priority_is_medium(run):
     run("add", "buy", "milk")
-    assert run("list")[1] == "[ ] #1 (medium) buy milk\n"
+    assert run("list")[1] == "[ ] #1 (medium, 0m) buy milk\n"
 
 
 def test_an_unknown_priority_exits_2_names_the_choices_and_adds_nothing(run):
@@ -42,11 +54,43 @@ def test_an_unknown_priority_exits_2_names_the_choices_and_adds_nothing(run):
 def test_tasks_keep_id_order_each_with_its_own_priority(run):
     for p in ("low", "high", "medium"):
         run("add", "--priority", p, f"task {p}")
-    expected = "[ ] #1 (low) task low\n[ ] #2 (high) task high\n[ ] #3 (medium) task medium\n"
+    expected = (
+        "[ ] #1 (low, 0m) task low\n[ ] #2 (high, 0m) task high\n[ ] #3 (medium, 0m) task medium\n"
+    )
     assert run("list")[1] == expected
     assert run("list", "--all")[1] == expected
 
 
 def test_a_database_from_before_priorities_lists_its_tasks_as_medium(run, tmp_path, old_db):
     old_db(tmp_path / "cli.db")
-    assert run("list")[1] == "[ ] #1 (medium) buy milk\n"
+    assert run("list")[1] == "[ ] #1 (medium, 0m) buy milk\n"
+
+
+def test_a_task_over_a_day_old_shows_its_age_in_whole_days(run, tmp_path):
+    run("list")  # creates the database
+    add_aged(tmp_path, "old", timedelta(days=3, hours=5))
+    add_aged(tmp_path, "older", timedelta(days=45))
+    assert run("list")[1] == "[ ] #1 (medium, 3d) old\n[ ] #2 (medium, 45d) older\n"
+
+
+def test_ages_under_a_day_show_hours_or_minutes_rounded_down(run, tmp_path):
+    run("list")
+    add_aged(tmp_path, "a", timedelta(hours=2, minutes=59))
+    add_aged(tmp_path, "b", timedelta(minutes=59))
+    add_aged(tmp_path, "c", timedelta(hours=23, minutes=59))
+    expected = "[ ] #1 (medium, 2h) a\n[ ] #2 (medium, 59m) b\n[ ] #3 (medium, 23h) c\n"
+    assert run("list")[1] == expected
+
+
+def test_a_brand_new_or_future_dated_task_shows_0m(run, tmp_path):
+    run("list")
+    add_aged(tmp_path, "new", timedelta(seconds=30))
+    add_aged(tmp_path, "future", -timedelta(hours=2))
+    assert run("list") == (0, "[ ] #1 (medium, 0m) new\n[ ] #2 (medium, 0m) future\n", "")
+
+
+def test_finished_tasks_show_their_age_with_all(run, tmp_path):
+    run("list")
+    add_aged(tmp_path, "done one", timedelta(days=2), done=True)
+    assert run("list")[1] == ""
+    assert run("list", "--all")[1] == "[x] #1 (medium, 2d) done one\n"
