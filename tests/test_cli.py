@@ -73,6 +73,12 @@ def test_a_task_over_a_day_old_shows_its_age_in_whole_days(run, tmp_path, now):
     assert run("list")[1] == "[ ] #1 (medium, 3d) old\n[ ] #2 (medium, 45d) older\n"
 
 
+def test_a_task_exactly_24_hours_old_shows_1d(run, tmp_path, now):
+    run("list")
+    add_aged(tmp_path, now, "a day", timedelta(hours=24))
+    assert run("list")[1] == "[ ] #1 (medium, 1d) a day\n"
+
+
 def test_ages_under_a_day_show_hours_or_minutes_rounded_down(run, tmp_path, now):
     run("list")
     add_aged(tmp_path, now, "a", timedelta(hours=2, minutes=59))
