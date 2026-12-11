@@ -6,6 +6,7 @@ sandbox: a real but tiny project for its dry runs.
 ```bash
 uv run tasks add buy milk     # Added #1: buy milk
 uv run tasks list             # open tasks; --all includes finished ones
+uv run tasks edit 1 oat milk  # Edited #1: oat milk
 uv run tasks done 1
 uv run tasks rm 1
 ```
