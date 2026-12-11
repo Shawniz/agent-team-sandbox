@@ -1,12 +1,12 @@
 import sqlite3
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
 
 
-def add_aged(tmp_path, title, ago, done=False):
-    """Insert a task into the CLI's database created `ago` before now."""
-    created = (datetime.now(UTC) - ago).isoformat(timespec="seconds")
+def add_aged(tmp_path, now, title, ago, done=False):
+    """Insert a task into the CLI's database created `ago` before `now`."""
+    created = (now - ago).isoformat(timespec="seconds")
     with sqlite3.connect(tmp_path / "cli.db") as conn:
         conn.execute(
             "INSERT INTO tasks (title, created_at, done) VALUES (?, ?, ?)", (title, created, done)
@@ -66,31 +66,37 @@ def test_a_database_from_before_priorities_lists_its_tasks_as_medium(run, tmp_pa
     assert run("list")[1] == "[ ] #1 (medium, 0m) buy milk\n"
 
 
-def test_a_task_over_a_day_old_shows_its_age_in_whole_days(run, tmp_path):
+def test_a_task_over_a_day_old_shows_its_age_in_whole_days(run, tmp_path, now):
     run("list")  # creates the database
-    add_aged(tmp_path, "old", timedelta(days=3, hours=5))
-    add_aged(tmp_path, "older", timedelta(days=45))
+    add_aged(tmp_path, now, "old", timedelta(days=3, hours=5))
+    add_aged(tmp_path, now, "older", timedelta(days=45))
     assert run("list")[1] == "[ ] #1 (medium, 3d) old\n[ ] #2 (medium, 45d) older\n"
 
 
-def test_ages_under_a_day_show_hours_or_minutes_rounded_down(run, tmp_path):
+def test_a_task_exactly_24_hours_old_shows_1d(run, tmp_path, now):
     run("list")
-    add_aged(tmp_path, "a", timedelta(hours=2, minutes=59))
-    add_aged(tmp_path, "b", timedelta(minutes=59))
-    add_aged(tmp_path, "c", timedelta(hours=23, minutes=59))
+    add_aged(tmp_path, now, "a day", timedelta(hours=24))
+    assert run("list")[1] == "[ ] #1 (medium, 1d) a day\n"
+
+
+def test_ages_under_a_day_show_hours_or_minutes_rounded_down(run, tmp_path, now):
+    run("list")
+    add_aged(tmp_path, now, "a", timedelta(hours=2, minutes=59))
+    add_aged(tmp_path, now, "b", timedelta(minutes=59))
+    add_aged(tmp_path, now, "c", timedelta(hours=23, minutes=59))
     expected = "[ ] #1 (medium, 2h) a\n[ ] #2 (medium, 59m) b\n[ ] #3 (medium, 23h) c\n"
     assert run("list")[1] == expected
 
 
-def test_a_brand_new_or_future_dated_task_shows_0m(run, tmp_path):
+def test_a_brand_new_or_future_dated_task_shows_0m(run, tmp_path, now):
     run("list")
-    add_aged(tmp_path, "new", timedelta(seconds=30))
-    add_aged(tmp_path, "future", -timedelta(hours=2))
+    add_aged(tmp_path, now, "new", timedelta(seconds=30))
+    add_aged(tmp_path, now, "future", -timedelta(hours=2))
     assert run("list") == (0, "[ ] #1 (medium, 0m) new\n[ ] #2 (medium, 0m) future\n", "")
 
 
-def test_finished_tasks_show_their_age_with_all(run, tmp_path):
+def test_finished_tasks_show_their_age_with_all(run, tmp_path, now):
     run("list")
-    add_aged(tmp_path, "done one", timedelta(days=2), done=True)
+    add_aged(tmp_path, now, "done one", timedelta(days=2), done=True)
     assert run("list")[1] == ""
     assert run("list", "--all")[1] == "[x] #1 (medium, 2d) done one\n"
