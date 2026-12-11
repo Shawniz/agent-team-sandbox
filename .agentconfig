@@ -22,6 +22,7 @@
 	command = make check          # full suite: tests, lint, type check
 	fast = make lint              # run by the pre-commit hook; leave out to skip
 	fix = make fix                # formatter + linter auto-fix; leave out if none
+	test = uv run pytest          # run-checks --test <args>: one file or test
 
 [review]
 	requiredCheck = check        # this project's CI job (.github/workflows/ci.yml)
