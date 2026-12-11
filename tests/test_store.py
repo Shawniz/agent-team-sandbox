@@ -50,3 +50,26 @@ def test_an_unknown_priority_is_refused_and_adds_nothing(conn):
     with pytest.raises(store.TaskError, match="low, medium, high"):
         store.add(conn, "a", priority="urgent")
     assert store.tasks(conn, include_done=True) == []
+
+
+def test_edit_strips_the_new_title_and_keeps_everything_else(conn):
+    task = store.add(conn, "buy mlik", "high")
+    store.complete(conn, task.id)
+    edited = store.edit(conn, task.id, "  buy milk ")
+    assert edited.title == "buy milk"
+    assert store.tasks(conn, include_done=True) == [edited]
+    assert (edited.id, edited.done, edited.created_at, edited.priority) == (
+        task.id,
+        True,
+        task.created_at,
+        "high",
+    )
+
+
+def test_editing_a_missing_task_or_to_an_empty_title_is_refused(conn):
+    task = store.add(conn, "a")
+    with pytest.raises(store.TaskError, match="no task #99"):
+        store.edit(conn, 99, "b")
+    with pytest.raises(store.TaskError, match="needs a title"):
+        store.edit(conn, task.id, "   ")
+    assert store.tasks(conn) == [task]

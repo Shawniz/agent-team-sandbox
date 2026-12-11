@@ -1,4 +1,4 @@
-"""Tasks: add, list, complete and remove them."""
+"""Tasks: add, list, edit, complete and remove them."""
 
 from __future__ import annotations
 
@@ -26,10 +26,16 @@ def _task(row: sqlite3.Row) -> Task:
     return Task(row["id"], row["title"], bool(row["done"]), row["created_at"], row["priority"])
 
 
-def add(conn: sqlite3.Connection, title: str, priority: str = "medium") -> Task:
+def _title(title: str) -> str:
+    """The title trimmed; refused if nothing is left."""
     title = title.strip()
     if not title:
         raise TaskError("a task needs a title")
+    return title
+
+
+def add(conn: sqlite3.Connection, title: str, priority: str = "medium") -> Task:
+    title = _title(title)
     if priority not in PRIORITIES:
         raise TaskError(f"priority must be one of {', '.join(PRIORITIES)}")
     now = datetime.now(UTC).isoformat(timespec="seconds")
@@ -47,6 +53,17 @@ def tasks(conn: sqlite3.Connection, *, include_done: bool = False) -> list[Task]
     if not include_done:
         query += " WHERE done = 0"
     return [_task(row) for row in conn.execute(query + " ORDER BY id")]
+
+
+def edit(conn: sqlite3.Connection, task_id: int, title: str) -> Task:
+    """Give a task a new title, keeping its id, priority, age and done state."""
+    title = _title(title)
+    with conn:
+        conn.execute("UPDATE tasks SET title = ? WHERE id = ?", (title, task_id))
+        row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    if row is None:
+        raise TaskError(f"no task #{task_id}")
+    return _task(row)
 
 
 def complete(conn: sqlite3.Connection, task_id: int) -> None:

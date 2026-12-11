@@ -4,12 +4,13 @@ from datetime import timedelta
 import pytest
 
 
-def add_aged(tmp_path, now, title, ago, done=False):
+def add_aged(tmp_path, now, title, ago, done=False, priority="medium"):
     """Insert a task into the CLI's database created `ago` before `now`."""
     created = (now - ago).isoformat(timespec="seconds")
     with sqlite3.connect(tmp_path / "cli.db") as conn:
         conn.execute(
-            "INSERT INTO tasks (title, created_at, done) VALUES (?, ?, ?)", (title, created, done)
+            "INSERT INTO tasks (title, created_at, done, priority) VALUES (?, ?, ?, ?)",
+            (title, created, done, priority),
         )
 
 
@@ -100,3 +101,29 @@ def test_finished_tasks_show_their_age_with_all(run, tmp_path, now):
     add_aged(tmp_path, now, "done one", timedelta(days=2), done=True)
     assert run("list")[1] == ""
     assert run("list", "--all")[1] == "[x] #1 (medium, 2d) done one\n"
+
+
+def test_edit_changes_the_title_and_keeps_id_priority_and_age(run, tmp_path, now):
+    run("list")
+    add_aged(tmp_path, now, "buy mlik", timedelta(days=2), priority="high")
+    assert run("edit", "1", "buy", "milk") == (0, "Edited #1: buy milk\n", "")
+    assert run("list")[1] == "[ ] #1 (high, 2d) buy milk\n"
+
+
+def test_edit_keeps_a_finished_task_finished(run):
+    run("add", "old", "title")
+    run("done", "1")
+    run("edit", "1", "new", "title")
+    assert run("list", "--all")[1] == "[x] #1 (medium, 0m) new title\n"
+
+
+def test_edit_on_a_missing_task_fails_and_changes_nothing(run):
+    run("add", "buy", "milk")
+    assert run("edit", "9", "anything") == (1, "", "tasks: no task #9\n")
+    assert run("list", "--all")[1] == "[ ] #1 (medium, 0m) buy milk\n"
+
+
+def test_edit_to_a_blank_title_fails_and_keeps_the_old_title(run):
+    run("add", "buy", "milk")
+    assert run("edit", "1", "   ") == (1, "", "tasks: a task needs a title\n")
+    assert run("list")[1] == "[ ] #1 (medium, 0m) buy milk\n"
