@@ -16,8 +16,11 @@ def conn(tmp_path):
 
 @pytest.fixture
 def now():
-    """The fixed time the CLI's `list` measures ages from (see `run`)."""
-    return datetime.now(UTC)
+    """The fixed time the CLI's `list` measures ages from (see `run`).
+
+    Whole seconds, like stored `created_at`, so a task added `ago` before it is exactly that old.
+    """
+    return datetime.now(UTC).replace(microsecond=0)
 
 
 @pytest.fixture
