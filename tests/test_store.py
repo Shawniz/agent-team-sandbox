@@ -73,3 +73,20 @@ def test_editing_a_missing_task_or_to_an_empty_title_is_refused(conn):
     with pytest.raises(store.TaskError, match="needs a title"):
         store.edit(conn, task.id, "   ")
     assert store.tasks(conn) == [task]
+
+
+def test_set_priority_changes_only_the_priority(conn):
+    task = store.add(conn, "a")
+    store.complete(conn, task.id)
+    changed = store.set_priority(conn, task.id, "high")
+    assert changed == store.Task(task.id, "a", True, task.created_at, "high")
+    assert store.tasks(conn, include_done=True) == [changed]
+
+
+def test_set_priority_on_a_missing_task_or_to_an_unknown_one_is_refused(conn):
+    task = store.add(conn, "a")
+    with pytest.raises(store.TaskError, match="no task #99"):
+        store.set_priority(conn, 99, "high")
+    with pytest.raises(store.TaskError, match="low, medium, high"):
+        store.set_priority(conn, task.id, "urgent")
+    assert store.tasks(conn) == [task]
