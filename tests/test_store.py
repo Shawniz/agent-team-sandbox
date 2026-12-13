@@ -73,3 +73,11 @@ def test_editing_a_missing_task_or_to_an_empty_title_is_refused(conn):
     with pytest.raises(store.TaskError, match="needs a title"):
         store.edit(conn, task.id, "   ")
     assert store.tasks(conn) == [task]
+
+
+def test_get_returns_one_task_and_refuses_a_missing_id(conn):
+    store.add(conn, "buy milk", "high")
+    task = store.get(conn, 1)
+    assert (task.id, task.title, task.priority, task.done) == (1, "buy milk", "high", False)
+    with pytest.raises(store.TaskError, match="no task #9"):
+        store.get(conn, 9)

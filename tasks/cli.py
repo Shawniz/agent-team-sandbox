@@ -35,7 +35,11 @@ def main(argv: list[str] | None = None) -> int:
     edit.add_argument("title", nargs="+")
     ls = sub.add_parser("list", help="list open tasks")
     ls.add_argument("--all", action="store_true", help="include finished tasks")
-    for name, text in [("done", "mark a task finished"), ("rm", "remove a task")]:
+    for name, text in [
+        ("show", "show one task"),
+        ("done", "mark a task finished"),
+        ("rm", "remove a task"),
+    ]:
         cmd = sub.add_parser(name, help=text)
         cmd.add_argument("id", type=int)
     args = parser.parse_args(argv)
@@ -51,6 +55,11 @@ def main(argv: list[str] | None = None) -> int:
                 mark = "x" if task.done else " "
                 age = _age(task.created_at, now)
                 print(f"[{mark}] #{task.id} ({task.priority}, {age}) {task.title}")
+        elif args.command == "show":
+            task = store.get(conn, args.id)
+            print(f"#{task.id}: {task.title}")
+            print(f"Priority: {task.priority}")
+            print(f"Status: {'done' if task.done else 'open'}")
         elif args.command == "edit":
             task = store.edit(conn, args.id, " ".join(args.title))
             print(f"Edited #{task.id}: {task.title}")
