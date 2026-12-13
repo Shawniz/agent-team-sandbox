@@ -83,6 +83,16 @@ def test_get_returns_one_task_and_refuses_a_missing_id(conn):
         store.get(conn, 9)
 
 
+def test_tasks_filters_by_priority_with_and_without_include_done(conn):
+    a = store.add(conn, "a", "high")
+    store.add(conn, "b", "low")
+    c = store.add(conn, "c", "high")
+    store.complete(conn, a.id)
+    assert [t.id for t in store.tasks(conn, priority="high")] == [c.id]
+    assert [t.id for t in store.tasks(conn, include_done=True, priority="high")] == [a.id, c.id]
+    assert store.tasks(conn, priority="medium") == []
+
+
 def test_set_priority_changes_only_the_priority(conn):
     task = store.add(conn, "a")
     store.complete(conn, task.id)

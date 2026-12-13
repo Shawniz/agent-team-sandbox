@@ -58,12 +58,18 @@ def get(conn: sqlite3.Connection, task_id: int) -> Task:
     return _task(row)
 
 
-def tasks(conn: sqlite3.Connection, *, include_done: bool = False) -> list[Task]:
-    """Open tasks, oldest first; with include_done, finished ones too."""
-    query = "SELECT * FROM tasks"
+def tasks(
+    conn: sqlite3.Connection, *, include_done: bool = False, priority: str | None = None
+) -> list[Task]:
+    """Open tasks, oldest first; with include_done, finished ones too; with priority, only those."""
+    where, params = [], []
     if not include_done:
-        query += " WHERE done = 0"
-    return [_task(row) for row in conn.execute(query + " ORDER BY id")]
+        where.append("done = 0")
+    if priority is not None:
+        where.append("priority = ?")
+        params.append(priority)
+    query = "SELECT * FROM tasks" + (" WHERE " + " AND ".join(where) if where else "")
+    return [_task(row) for row in conn.execute(query + " ORDER BY id", params)]
 
 
 def edit(conn: sqlite3.Connection, task_id: int, title: str) -> Task:
