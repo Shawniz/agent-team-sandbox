@@ -8,6 +8,7 @@ uv run tasks add buy milk     # Added #1: buy milk
 uv run tasks list             # open tasks; --all includes finished ones
 uv run tasks show 1           # #1: buy milk / Priority: medium / Status: open
 uv run tasks edit 1 oat milk  # Edited #1: oat milk
+uv run tasks priority 1 high  # Priority of #1: high
 uv run tasks done 1
 uv run tasks rm 1
 ```

@@ -1,4 +1,4 @@
-"""Tasks: add, get, list, edit, complete and remove them."""
+"""Tasks: add, get, list, edit, reprioritise, complete and remove them."""
 
 from __future__ import annotations
 
@@ -34,10 +34,14 @@ def _title(title: str) -> str:
     return title
 
 
-def add(conn: sqlite3.Connection, title: str, priority: str = "medium") -> Task:
-    title = _title(title)
+def _check_priority(priority: str) -> None:
     if priority not in PRIORITIES:
         raise TaskError(f"priority must be one of {', '.join(PRIORITIES)}")
+
+
+def add(conn: sqlite3.Connection, title: str, priority: str = "medium") -> Task:
+    title = _title(title)
+    _check_priority(priority)
     now = datetime.now(UTC).isoformat(timespec="seconds")
     with conn:
         cur = conn.execute(
@@ -67,6 +71,17 @@ def edit(conn: sqlite3.Connection, task_id: int, title: str) -> Task:
     title = _title(title)
     with conn:
         conn.execute("UPDATE tasks SET title = ? WHERE id = ?", (title, task_id))
+        row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    if row is None:
+        raise TaskError(f"no task #{task_id}")
+    return _task(row)
+
+
+def set_priority(conn: sqlite3.Connection, task_id: int, priority: str) -> Task:
+    """Give a task a new priority, keeping its id, title, age and done state."""
+    _check_priority(priority)
+    with conn:
+        conn.execute("UPDATE tasks SET priority = ? WHERE id = ?", (priority, task_id))
         row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
     if row is None:
         raise TaskError(f"no task #{task_id}")
