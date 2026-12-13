@@ -129,6 +129,43 @@ def test_edit_to_a_blank_title_fails_and_keeps_the_old_title(run):
     assert run("list")[1] == "[ ] #1 (medium, 0m) buy milk\n"
 
 
+def test_list_priority_shows_only_open_tasks_of_that_priority_in_order(run):
+    for title, p in [("a", "high"), ("b", "low"), ("c", "high"), ("d", "medium"), ("e", "high")]:
+        run("add", "--priority", p, title)
+    run("done", "3")
+    assert run("list", "--priority", "high") == (
+        0,
+        "[ ] #1 (high, 0m) a\n[ ] #5 (high, 0m) e\n",
+        "",
+    )
+
+
+def test_list_priority_with_all_includes_finished_tasks_of_that_priority_only(run):
+    for title, p in [("a", "high"), ("b", "high"), ("c", "low"), ("d", "medium")]:
+        run("add", "--priority", p, title)
+    run("done", "1")
+    run("done", "3")
+    assert run("list", "--priority", "high", "--all")[1] == (
+        "[x] #1 (high, 0m) a\n[ ] #2 (high, 0m) b\n"
+    )
+
+
+def test_list_priority_with_no_matching_tasks_prints_nothing_and_exits_0(run):
+    run("add", "--priority", "high", "a")
+    run("add", "--priority", "medium", "b")
+    assert run("list", "--priority", "low") == (0, "", "")
+
+
+def test_list_unknown_priority_fails_names_the_choices_and_prints_no_tasks(run, capsys):
+    run("add", "--priority", "high", "a")
+    with pytest.raises(SystemExit) as exc:
+        run("list", "--priority", "urgent")
+    out, err = capsys.readouterr()
+    assert exc.value.code != 0
+    assert out == ""
+    assert all(p in err for p in ("low", "medium", "high"))
+
+
 def test_priority_changes_it_and_keeps_id_title_and_age(run, tmp_path, now):
     run("list")
     add_aged(tmp_path, now, "file taxes", timedelta(days=2))
