@@ -33,6 +33,9 @@ def main(argv: list[str] | None = None) -> int:
     edit = sub.add_parser("edit", help="change a task's title")
     edit.add_argument("id", type=int)
     edit.add_argument("title", nargs="+")
+    prio = sub.add_parser("priority", help="change a task's priority")
+    prio.add_argument("id", type=int)
+    prio.add_argument("priority", choices=store.PRIORITIES)
     ls = sub.add_parser("list", help="list open tasks")
     ls.add_argument("--all", action="store_true", help="include finished tasks")
     ls.add_argument("--priority", choices=store.PRIORITIES, help="only tasks of this priority")
@@ -55,6 +58,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "edit":
             task = store.edit(conn, args.id, " ".join(args.title))
             print(f"Edited #{task.id}: {task.title}")
+        elif args.command == "priority":
+            task = store.set_priority(conn, args.id, args.priority)
+            print(f"Priority of #{task.id}: {task.priority}")
         elif args.command == "done":
             store.complete(conn, args.id)
             print(f"Completed #{args.id}")

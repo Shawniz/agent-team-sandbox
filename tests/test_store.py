@@ -83,3 +83,20 @@ def test_tasks_filters_by_priority_with_and_without_include_done(conn):
     assert [t.id for t in store.tasks(conn, priority="high")] == [c.id]
     assert [t.id for t in store.tasks(conn, include_done=True, priority="high")] == [a.id, c.id]
     assert store.tasks(conn, priority="medium") == []
+
+
+def test_set_priority_changes_only_the_priority(conn):
+    task = store.add(conn, "a")
+    store.complete(conn, task.id)
+    changed = store.set_priority(conn, task.id, "high")
+    assert changed == store.Task(task.id, "a", True, task.created_at, "high")
+    assert store.tasks(conn, include_done=True) == [changed]
+
+
+def test_set_priority_on_a_missing_task_or_to_an_unknown_one_is_refused(conn):
+    task = store.add(conn, "a")
+    with pytest.raises(store.TaskError, match="no task #99"):
+        store.set_priority(conn, 99, "high")
+    with pytest.raises(store.TaskError, match="low, medium, high"):
+        store.set_priority(conn, task.id, "urgent")
+    assert store.tasks(conn) == [task]
