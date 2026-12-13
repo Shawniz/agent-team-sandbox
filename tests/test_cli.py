@@ -127,3 +127,33 @@ def test_edit_to_a_blank_title_fails_and_keeps_the_old_title(run):
     run("add", "buy", "milk")
     assert run("edit", "1", "   ") == (1, "", "tasks: a task needs a title\n")
     assert run("list")[1] == "[ ] #1 (medium, 0m) buy milk\n"
+
+
+def test_priority_changes_it_and_keeps_id_title_and_age(run, tmp_path, now):
+    run("list")
+    add_aged(tmp_path, now, "file taxes", timedelta(days=2))
+    assert run("priority", "1", "high") == (0, "Priority of #1: high\n", "")
+    assert run("list")[1] == "[ ] #1 (high, 2d) file taxes\n"
+
+
+def test_priority_keeps_a_finished_task_finished(run):
+    run("add", "buy", "milk")
+    run("done", "1")
+    run("priority", "1", "low")
+    assert run("list", "--all")[1] == "[x] #1 (low, 0m) buy milk\n"
+
+
+def test_priority_on_a_missing_task_fails_and_changes_nothing(run):
+    run("add", "buy", "milk")
+    assert run("priority", "99", "high") == (1, "", "tasks: no task #99\n")
+    assert run("list", "--all")[1] == "[ ] #1 (medium, 0m) buy milk\n"
+
+
+def test_an_unknown_priority_is_refused_and_keeps_the_old_one(run):
+    run("add", "buy", "milk")
+    with pytest.raises(SystemExit) as exc:
+        run("priority", "1", "urgent")
+    assert exc.value.code != 0
+    _, out, err = run("list")
+    assert out == "[ ] #1 (medium, 0m) buy milk\n"
+    assert all(p in err for p in ("low", "medium", "high"))
