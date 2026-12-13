@@ -11,6 +11,9 @@
 	# path = migrations/*
 	# path = */migrations/*
 
+[team]
+	maxEngineers = 3              # engineer sessions at once (default 1)
+
 [pr]
 	maxLines = 500
 	# base = origin/main          # default: origin/HEAD, then main, then master
