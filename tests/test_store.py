@@ -73,3 +73,13 @@ def test_editing_a_missing_task_or_to_an_empty_title_is_refused(conn):
     with pytest.raises(store.TaskError, match="needs a title"):
         store.edit(conn, task.id, "   ")
     assert store.tasks(conn) == [task]
+
+
+def test_tasks_filters_by_priority_with_and_without_include_done(conn):
+    a = store.add(conn, "a", "high")
+    store.add(conn, "b", "low")
+    c = store.add(conn, "c", "high")
+    store.complete(conn, a.id)
+    assert [t.id for t in store.tasks(conn, priority="high")] == [c.id]
+    assert [t.id for t in store.tasks(conn, include_done=True, priority="high")] == [a.id, c.id]
+    assert store.tasks(conn, priority="medium") == []
