@@ -24,6 +24,11 @@ def _age(created_at: str, now: datetime) -> str:
     return f"{minutes}m"
 
 
+def _added(created_at: str) -> str:
+    """created_at as a UTC date and time to the minute: 2026-12-13 18:52 UTC."""
+    return datetime.fromisoformat(created_at).astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tasks", description="a small to-do list")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -64,6 +69,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"#{task.id}: {task.title}")
             print(f"Priority: {task.priority}")
             print(f"Status: {'done' if task.done else 'open'}")
+            print(f"Added: {_added(task.created_at)}")
         elif args.command == "edit":
             task = store.edit(conn, args.id, " ".join(args.title))
             print(f"Edited #{task.id}: {task.title}")
