@@ -129,6 +129,23 @@ def test_edit_to_a_blank_title_fails_and_keeps_the_old_title(run):
     assert run("list")[1] == "[ ] #1 (medium, 0m) buy milk\n"
 
 
+def test_show_prints_an_open_tasks_id_title_priority_and_status(run):
+    run("add", "first")
+    run("add", "second")
+    run("add", "--priority", "high", "buy", "milk")
+    assert run("show", "3") == (0, "#3: buy milk\nPriority: high\nStatus: open\n", "")
+
+
+def test_show_marks_a_finished_task_done(run):
+    run("add", "buy", "milk")
+    run("done", "1")
+    assert run("show", "1")[1].splitlines()[2] == "Status: done"
+
+
+def test_show_on_a_missing_task_fails_with_nothing_on_stdout(run):
+    assert run("show", "99") == (1, "", "tasks: no task #99\n")
+
+
 def test_list_priority_shows_only_open_tasks_of_that_priority_in_order(run):
     for title, p in [("a", "high"), ("b", "low"), ("c", "high"), ("d", "medium"), ("e", "high")]:
         run("add", "--priority", p, title)

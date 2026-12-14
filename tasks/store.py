@@ -1,4 +1,4 @@
-"""Tasks: add, list, edit, reprioritise, complete and remove them."""
+"""Tasks: add, get, list, edit, reprioritise, complete and remove them."""
 
 from __future__ import annotations
 
@@ -49,6 +49,13 @@ def add(conn: sqlite3.Connection, title: str, priority: str = "medium") -> Task:
             (title, now, priority),
         )
     return Task(cur.lastrowid, title, False, now, priority)
+
+
+def get(conn: sqlite3.Connection, task_id: int) -> Task:
+    row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    if row is None:
+        raise TaskError(f"no task #{task_id}")
+    return _task(row)
 
 
 def tasks(
