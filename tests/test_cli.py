@@ -133,15 +133,16 @@ def test_show_prints_an_open_tasks_id_title_priority_and_status(run):
     run("add", "first")
     run("add", "second")
     run("add", "--priority", "high", "buy", "milk")
-    out = run("show", "3")[1].splitlines()
-    assert out[:3] == ["#3: buy milk", "Priority: high", "Status: open"]
+    code, out, err = run("show", "3")
+    assert (code, err) == (0, "")
+    assert out.splitlines()[:3] == ["#3: buy milk", "Priority: high", "Status: open"]
 
 
 def test_show_prints_when_the_task_was_added_after_its_status(run, tmp_path):
     run("list")  # creates the database
     added = datetime(2026, 12, 13, 18, 52, 41, tzinfo=UTC)
-    for title in ("first", "second", "buy milk"):
-        add_aged(tmp_path, added, title, timedelta(0), priority="high")
+    for title, days_before in (("first", 2), ("second", 1), ("buy milk", 0)):
+        add_aged(tmp_path, added, title, timedelta(days=days_before), priority="high")
     assert run("show", "3") == (
         0,
         "#3: buy milk\nPriority: high\nStatus: open\nAdded: 2026-12-13 18:52 UTC\n",
