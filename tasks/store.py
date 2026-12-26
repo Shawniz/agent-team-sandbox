@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 PRIORITIES = ("low", "medium", "high")
+SORTS = ("priority",)
 
 
 @dataclass(frozen=True)
@@ -64,9 +65,13 @@ def tasks(
     include_done: bool = False,
     priority: str | None = None,
     search: str | None = None,
+    sort: str | None = None,
 ) -> list[Task]:
     """Open tasks, oldest first; with include_done, finished ones too; with priority, only those;
-    with search, only those whose title contains it, ignoring case."""
+    with search, only those whose title contains it, ignoring case.
+
+    With sort="priority", highest priority first, still oldest first within a priority.
+    """
     where, params = [], []
     if not include_done:
         where.append("done = 0")
@@ -75,9 +80,11 @@ def tasks(
         params.append(priority)
     query = "SELECT * FROM tasks" + (" WHERE " + " AND ".join(where) if where else "")
     found = [_task(row) for row in conn.execute(query + " ORDER BY id", params)]
-    if search is None:
-        return found
-    return [t for t in found if search.casefold() in t.title.casefold()]
+    if search is not None:
+        found = [t for t in found if search.casefold() in t.title.casefold()]
+    if sort == "priority":
+        found.sort(key=lambda task: PRIORITIES.index(task.priority), reverse=True)
+    return found
 
 
 def edit(conn: sqlite3.Connection, task_id: int, title: str) -> Task:

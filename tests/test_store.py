@@ -25,6 +25,14 @@ def test_completed_tasks_are_listed_only_with_include_done(conn):
     ]
 
 
+def test_sort_by_priority_orders_high_to_low_keeping_id_order_within(conn):
+    ids = [
+        store.add(conn, t, p).id
+        for t, p in [("a", "low"), ("b", "high"), ("c", "medium"), ("d", "high")]
+    ]
+    assert [t.id for t in store.tasks(conn, sort="priority")] == [ids[1], ids[3], ids[2], ids[0]]
+
+
 def test_remove(conn):
     task = store.add(conn, "a")
     store.remove(conn, task.id)
