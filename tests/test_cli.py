@@ -246,3 +246,34 @@ def test_reopen_on_a_missing_task_fails_and_changes_nothing(run):
     run("done", "1")
     assert run("reopen", "99") == (1, "", "tasks: no task #99\n")
     assert run("list", "--all")[1] == "[x] #1 (medium, 0m) buy milk\n"
+
+
+def test_show_prints_the_due_date_given_to_add_after_added(run):
+    run("add", "buy", "milk", "--due", "2026-12-31")
+    code, out, err = run("show", "1")
+    assert (code, err) == (0, "")
+    added, due = out.splitlines()[3:]
+    assert (added.startswith("Added: "), due) == (True, "Due: 2026-12-31")
+
+
+def test_show_prints_no_due_line_for_a_task_added_without_one(run):
+    run("add", "buy", "milk")
+    lines = run("show", "1")[1].splitlines()
+    assert [line.split(":")[0] for line in lines] == ["#1", "Priority", "Status", "Added"]
+
+
+@pytest.mark.parametrize("due", ["31/12/2026", "2026-02-30", "20261231"])
+def test_add_refuses_a_due_date_not_in_yyyy_mm_dd_and_stores_nothing(run, due):
+    code, out, err = run("add", "buy", "milk", "--due", due)
+    assert (code, out) == (1, "")
+    assert err.startswith("tasks: ")
+    assert "YYYY-MM-DD" in err
+    assert run("list", "--all")[1] == ""
+
+
+def test_a_database_from_before_due_dates_shows_its_tasks_and_takes_new_ones(run, tmp_path, old_db):
+    old_db(tmp_path / "cli.db")
+    assert run("list")[1] == "[ ] #1 (medium, 0m) buy milk\n"
+    assert "Due:" not in run("show", "1")[1]
+    run("add", "call", "mum", "--due", "2027-01-15")
+    assert run("show", "2")[1].splitlines()[-1] == "Due: 2027-01-15"

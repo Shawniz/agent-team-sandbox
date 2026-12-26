@@ -35,6 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     add = sub.add_parser("add", help="add a task")
     add.add_argument("title", nargs="+")
     add.add_argument("--priority", choices=store.PRIORITIES, default="medium")
+    add.add_argument("--due", metavar="YYYY-MM-DD", help="the date the task is due")
     edit = sub.add_parser("edit", help="change a task's title")
     edit.add_argument("id", type=int)
     edit.add_argument("title", nargs="+")
@@ -57,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     conn = db.connect(db.default_path())
     try:
         if args.command == "add":
-            task = store.add(conn, " ".join(args.title), args.priority)
+            task = store.add(conn, " ".join(args.title), args.priority, args.due)
             print(f"Added #{task.id}: {task.title}")
         elif args.command == "list":
             now = _now()
@@ -71,6 +72,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Priority: {task.priority}")
             print(f"Status: {'done' if task.done else 'open'}")
             print(f"Added: {_added(task.created_at)}")
+            if task.due is not None:
+                print(f"Due: {task.due}")
         elif args.command == "edit":
             task = store.edit(conn, args.id, " ".join(args.title))
             print(f"Edited #{task.id}: {task.title}")
