@@ -45,9 +45,11 @@ def main(argv: list[str] | None = None) -> int:
     ls.add_argument("--all", action="store_true", help="include finished tasks")
     ls.add_argument("--priority", choices=store.PRIORITIES, help="only tasks of this priority")
     ls.add_argument("--sort", choices=store.SORTS, help="order by this instead of age")
+    ls.add_argument("--search", metavar="TEXT", help="only tasks whose title contains TEXT")
     for name, text in [
         ("show", "show one task"),
         ("done", "mark a task finished"),
+        ("reopen", "mark a finished task open again"),
         ("rm", "remove a task"),
     ]:
         cmd = sub.add_parser(name, help=text)
@@ -62,7 +64,11 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "list":
             now = _now()
             for task in store.tasks(
-                conn, include_done=args.all, priority=args.priority, sort=args.sort
+                conn,
+                include_done=args.all,
+                priority=args.priority,
+                search=args.search,
+                sort=args.sort,
             ):
                 mark = "x" if task.done else " "
                 age = _age(task.created_at, now)
@@ -82,6 +88,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "done":
             store.complete(conn, args.id)
             print(f"Completed #{args.id}")
+        elif args.command == "reopen":
+            store.reopen(conn, args.id)
+            print(f"Reopened #{args.id}")
         elif args.command == "rm":
             store.remove(conn, args.id)
             print(f"Removed #{args.id}")

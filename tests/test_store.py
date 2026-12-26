@@ -48,6 +48,18 @@ def test_completing_a_missing_task_is_refused_and_changes_nothing(conn):
     assert store.tasks(conn, include_done=True) == [task]
 
 
+def test_reopen_makes_a_task_open_and_refuses_a_missing_id(conn):
+    task = store.add(conn, "a", priority="high")
+    store.complete(conn, task.id)
+    store.reopen(conn, task.id)
+    assert store.tasks(conn) == [task]
+    store.reopen(conn, task.id)
+    assert store.tasks(conn, include_done=True) == [task]
+    with pytest.raises(store.TaskError, match="no task #99"):
+        store.reopen(conn, 99)
+    assert store.tasks(conn, include_done=True) == [task]
+
+
 def test_add_records_the_priority_and_defaults_to_medium(conn):
     assert store.add(conn, "a", priority="high").priority == "high"
     assert store.add(conn, "b").priority == "medium"
@@ -99,6 +111,18 @@ def test_tasks_filters_by_priority_with_and_without_include_done(conn):
     assert [t.id for t in store.tasks(conn, priority="high")] == [c.id]
     assert [t.id for t in store.tasks(conn, include_done=True, priority="high")] == [a.id, c.id]
     assert store.tasks(conn, priority="medium") == []
+
+
+def test_tasks_search_matches_a_case_insensitive_substring_of_the_title(conn):
+    a = store.add(conn, "pay rent", "high")
+    store.add(conn, "buy milk")
+    c = store.add(conn, "Rent receipt", "low")
+    d = store.add(conn, "parent meeting")
+    store.complete(conn, d.id)
+    assert [t.id for t in store.tasks(conn, search="RENT")] == [a.id, c.id]
+    assert [t.id for t in store.tasks(conn, include_done=True, search="rent")] == [a.id, c.id, d.id]
+    assert [t.id for t in store.tasks(conn, priority="high", search="rent")] == [a.id]
+    assert store.tasks(conn, search="r%t") == []
 
 
 def test_set_priority_changes_only_the_priority(conn):

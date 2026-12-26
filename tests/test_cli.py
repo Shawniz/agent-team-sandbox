@@ -188,6 +188,36 @@ def test_list_priority_with_no_matching_tasks_prints_nothing_and_exits_0(run):
     assert run("list", "--priority", "low") == (0, "", "")
 
 
+def test_list_search_shows_open_tasks_whose_title_contains_the_text_in_id_order(run):
+    for title in ["pay rent", "buy milk", "Rent receipt"]:
+        run("add", title)
+    assert run("list", "--search", "rent") == (
+        0,
+        "[ ] #1 (medium, 0m) pay rent\n[ ] #3 (medium, 0m) Rent receipt\n",
+        "",
+    )
+
+
+def test_list_search_shows_finished_tasks_only_with_all(run):
+    run("add", "pay rent")
+    run("done", "1")
+    assert run("list", "--search", "rent") == (0, "", "")
+    assert run("list", "--search", "rent", "--all")[1] == "[x] #1 (medium, 0m) pay rent\n"
+
+
+def test_list_search_combines_with_priority(run):
+    run("add", "--priority", "high", "pay rent")
+    run("add", "--priority", "low", "rent receipt")
+    assert run("list", "--search", "rent", "--priority", "high")[1] == (
+        "[ ] #1 (high, 0m) pay rent\n"
+    )
+
+
+def test_list_search_with_no_matching_title_prints_nothing_and_exits_0(run):
+    run("add", "pay rent")
+    assert run("list", "--search", "xyz") == (0, "", "")
+
+
 def test_list_unknown_priority_fails_names_the_choices_and_prints_no_tasks(run, capsys):
     run("add", "--priority", "high", "a")
     with pytest.raises(SystemExit) as exc:
@@ -264,3 +294,24 @@ def test_an_unknown_priority_is_refused_and_keeps_the_old_one(run):
     _, out, err = run("list")
     assert out == "[ ] #1 (medium, 0m) buy milk\n"
     assert all(p in err for p in ("low", "medium", "high"))
+
+
+def test_reopen_makes_a_finished_task_open_keeping_id_title_priority_and_age(run, tmp_path, now):
+    run("list")
+    add_aged(tmp_path, now, "file taxes", timedelta(days=2), done=True, priority="high")
+    assert run("reopen", "1") == (0, "Reopened #1\n", "")
+    assert run("list")[1] == "[ ] #1 (high, 2d) file taxes\n"
+
+
+def test_reopen_on_an_open_task_succeeds_and_changes_nothing(run, tmp_path, now):
+    run("list")
+    add_aged(tmp_path, now, "file taxes", timedelta(days=2), priority="low")
+    assert run("reopen", "1")[0] == 0
+    assert run("list", "--all")[1] == "[ ] #1 (low, 2d) file taxes\n"
+
+
+def test_reopen_on_a_missing_task_fails_and_changes_nothing(run):
+    run("add", "buy", "milk")
+    run("done", "1")
+    assert run("reopen", "99") == (1, "", "tasks: no task #99\n")
+    assert run("list", "--all")[1] == "[x] #1 (medium, 0m) buy milk\n"

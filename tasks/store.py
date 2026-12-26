@@ -1,4 +1,4 @@
-"""Tasks: add, get, list, edit, reprioritise, complete and remove them."""
+"""Tasks: add, get, list, edit, reprioritise, complete, reopen and remove them."""
 
 from __future__ import annotations
 
@@ -64,9 +64,11 @@ def tasks(
     *,
     include_done: bool = False,
     priority: str | None = None,
+    search: str | None = None,
     sort: str | None = None,
 ) -> list[Task]:
-    """Open tasks, oldest first; with include_done, finished ones too; with priority, only those.
+    """Open tasks, oldest first; with include_done, finished ones too; with priority, only those;
+    with search, only those whose title contains it, ignoring case.
 
     With sort="priority", highest priority first, still oldest first within a priority.
     """
@@ -78,6 +80,8 @@ def tasks(
         params.append(priority)
     query = "SELECT * FROM tasks" + (" WHERE " + " AND ".join(where) if where else "")
     found = [_task(row) for row in conn.execute(query + " ORDER BY id", params)]
+    if search is not None:
+        found = [t for t in found if search.casefold() in t.title.casefold()]
     if sort == "priority":
         found.sort(key=lambda task: PRIORITIES.index(task.priority), reverse=True)
     return found
@@ -105,11 +109,20 @@ def set_priority(conn: sqlite3.Connection, task_id: int, priority: str) -> Task:
     return _task(row)
 
 
-def complete(conn: sqlite3.Connection, task_id: int) -> None:
+def _set_done(conn: sqlite3.Connection, task_id: int, done: bool) -> None:
     with conn:
-        cur = conn.execute("UPDATE tasks SET done = 1 WHERE id = ?", (task_id,))
+        cur = conn.execute("UPDATE tasks SET done = ? WHERE id = ?", (done, task_id))
     if cur.rowcount == 0:
         raise TaskError(f"no task #{task_id}")
+
+
+def complete(conn: sqlite3.Connection, task_id: int) -> None:
+    _set_done(conn, task_id, True)
+
+
+def reopen(conn: sqlite3.Connection, task_id: int) -> None:
+    """Mark a task open again, keeping its id, title, priority and age."""
+    _set_done(conn, task_id, False)
 
 
 def remove(conn: sqlite3.Connection, task_id: int) -> None:
