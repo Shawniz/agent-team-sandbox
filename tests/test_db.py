@@ -3,8 +3,8 @@ from tasks import db
 
 def test_connect_applies_the_migrations(conn):
     names = {row[0] for row in conn.execute("SELECT name FROM migrations")}
-    assert names == {"001_tasks.sql", "002_task_priority.sql"}
-    conn.execute("SELECT id, title, done, created_at, priority FROM tasks")
+    assert names == {"001_tasks.sql", "002_task_priority.sql", "003_task_due.sql"}
+    conn.execute("SELECT id, title, done, created_at, priority, due FROM tasks")
 
 
 def test_migrations_apply_once_in_name_order(tmp_path):
@@ -29,3 +29,10 @@ def test_upgrading_an_old_database_keeps_its_tasks_as_medium(tmp_path, old_db):
     conn = db.connect(path)
     rows = conn.execute("SELECT id, title, priority FROM tasks").fetchall()
     assert [tuple(r) for r in rows] == [(1, "buy milk", "medium")]
+
+
+def test_upgrading_an_old_database_leaves_its_tasks_without_a_due_date(tmp_path, old_db):
+    path = tmp_path / "old.db"
+    old_db(path)
+    conn = db.connect(path)
+    assert [tuple(r) for r in conn.execute("SELECT id, due FROM tasks")] == [(1, None)]

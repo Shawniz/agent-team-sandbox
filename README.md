@@ -6,6 +6,7 @@ sandbox: a real but tiny project for its dry runs.
 ```bash
 uv run tasks add buy milk     # Added #1: buy milk
 uv run tasks add --priority high pay rent  # --priority low|medium|high, default medium
+uv run tasks add --due 2026-12-31 pay rent  # show 1 then ends "Due: 2026-12-31"
 uv run tasks list             # open tasks; --all includes finished ones
 uv run tasks show 1           # #1: buy milk / Priority: medium / Status: open
 uv run tasks list --priority high --all    # only high; combines with --all

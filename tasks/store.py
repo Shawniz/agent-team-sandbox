@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 PRIORITIES = ("low", "medium", "high")
 
@@ -16,6 +16,7 @@ class Task:
     done: bool
     created_at: str
     priority: str
+    due: str | None = None
 
 
 class TaskError(Exception):
@@ -23,7 +24,9 @@ class TaskError(Exception):
 
 
 def _task(row: sqlite3.Row) -> Task:
-    return Task(row["id"], row["title"], bool(row["done"]), row["created_at"], row["priority"])
+    return Task(
+        row["id"], row["title"], bool(row["done"]), row["created_at"], row["priority"], row["due"]
+    )
 
 
 def _title(title: str) -> str:
@@ -39,16 +42,30 @@ def _check_priority(priority: str) -> None:
         raise TaskError(f"priority must be one of {', '.join(PRIORITIES)}")
 
 
-def add(conn: sqlite3.Connection, title: str, priority: str = "medium") -> Task:
+def _check_due(due: str) -> None:
+    """Refuse anything but a real date written exactly as YYYY-MM-DD."""
+    try:
+        valid = date.fromisoformat(due).isoformat() == due
+    except ValueError:
+        valid = False
+    if not valid:
+        raise TaskError("due date must be a real date in the form YYYY-MM-DD")
+
+
+def add(
+    conn: sqlite3.Connection, title: str, priority: str = "medium", due: str | None = None
+) -> Task:
     title = _title(title)
     _check_priority(priority)
+    if due is not None:
+        _check_due(due)
     now = datetime.now(UTC).isoformat(timespec="seconds")
     with conn:
         cur = conn.execute(
-            "INSERT INTO tasks (title, created_at, priority) VALUES (?, ?, ?)",
-            (title, now, priority),
+            "INSERT INTO tasks (title, created_at, priority, due) VALUES (?, ?, ?, ?)",
+            (title, now, priority, due),
         )
-    return Task(cur.lastrowid, title, False, now, priority)
+    return Task(cur.lastrowid, title, False, now, priority, due)
 
 
 def get(conn: sqlite3.Connection, task_id: int) -> Task:

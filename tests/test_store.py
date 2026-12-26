@@ -120,3 +120,16 @@ def test_set_priority_on_a_missing_task_or_to_an_unknown_one_is_refused(conn):
     with pytest.raises(store.TaskError, match="low, medium, high"):
         store.set_priority(conn, task.id, "urgent")
     assert store.tasks(conn) == [task]
+
+
+def test_add_records_a_due_date_and_defaults_to_none(conn):
+    dated = store.add(conn, "a", due="2026-12-31")
+    undated = store.add(conn, "b")
+    assert (dated.due, undated.due) == ("2026-12-31", None)
+    assert store.tasks(conn) == [dated, undated]
+
+
+def test_an_invalid_due_date_is_refused_and_adds_nothing(conn):
+    with pytest.raises(store.TaskError, match="YYYY-MM-DD"):
+        store.add(conn, "a", due="2026-02-30")
+    assert store.tasks(conn, include_done=True) == []
