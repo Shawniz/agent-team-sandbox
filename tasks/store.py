@@ -1,4 +1,4 @@
-"""Tasks: add, get, list, edit, reprioritise, complete and remove them."""
+"""Tasks: add, get, list, edit, reprioritise, complete, reopen and remove them."""
 
 from __future__ import annotations
 
@@ -94,11 +94,20 @@ def set_priority(conn: sqlite3.Connection, task_id: int, priority: str) -> Task:
     return _task(row)
 
 
-def complete(conn: sqlite3.Connection, task_id: int) -> None:
+def _set_done(conn: sqlite3.Connection, task_id: int, done: bool) -> None:
     with conn:
-        cur = conn.execute("UPDATE tasks SET done = 1 WHERE id = ?", (task_id,))
+        cur = conn.execute("UPDATE tasks SET done = ? WHERE id = ?", (done, task_id))
     if cur.rowcount == 0:
         raise TaskError(f"no task #{task_id}")
+
+
+def complete(conn: sqlite3.Connection, task_id: int) -> None:
+    _set_done(conn, task_id, True)
+
+
+def reopen(conn: sqlite3.Connection, task_id: int) -> None:
+    """Mark a task open again, keeping its id, title, priority and age."""
+    _set_done(conn, task_id, False)
 
 
 def remove(conn: sqlite3.Connection, task_id: int) -> None:

@@ -40,6 +40,18 @@ def test_completing_a_missing_task_is_refused_and_changes_nothing(conn):
     assert store.tasks(conn, include_done=True) == [task]
 
 
+def test_reopen_makes_a_task_open_and_refuses_a_missing_id(conn):
+    task = store.add(conn, "a", priority="high")
+    store.complete(conn, task.id)
+    store.reopen(conn, task.id)
+    assert store.tasks(conn) == [task]
+    store.reopen(conn, task.id)
+    assert store.tasks(conn, include_done=True) == [task]
+    with pytest.raises(store.TaskError, match="no task #99"):
+        store.reopen(conn, 99)
+    assert store.tasks(conn, include_done=True) == [task]
+
+
 def test_add_records_the_priority_and_defaults_to_medium(conn):
     assert store.add(conn, "a", priority="high").priority == "high"
     assert store.add(conn, "b").priority == "medium"

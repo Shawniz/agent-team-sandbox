@@ -12,6 +12,7 @@ uv run tasks list --priority high --all    # only high; combines with --all
 uv run tasks edit 1 oat milk  # Edited #1: oat milk
 uv run tasks priority 1 high  # Priority of #1: high
 uv run tasks done 1
+uv run tasks reopen 1         # Reopened #1: marks a finished task open again
 uv run tasks rm 1
 ```
 
