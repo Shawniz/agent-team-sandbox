@@ -187,6 +187,36 @@ def test_list_priority_with_no_matching_tasks_prints_nothing_and_exits_0(run):
     assert run("list", "--priority", "low") == (0, "", "")
 
 
+def test_list_search_shows_open_tasks_whose_title_contains_the_text_in_id_order(run):
+    for title in ["pay rent", "buy milk", "Rent receipt"]:
+        run("add", title)
+    assert run("list", "--search", "rent") == (
+        0,
+        "[ ] #1 (medium, 0m) pay rent\n[ ] #3 (medium, 0m) Rent receipt\n",
+        "",
+    )
+
+
+def test_list_search_shows_finished_tasks_only_with_all(run):
+    run("add", "pay rent")
+    run("done", "1")
+    assert run("list", "--search", "rent") == (0, "", "")
+    assert run("list", "--search", "rent", "--all")[1] == "[x] #1 (medium, 0m) pay rent\n"
+
+
+def test_list_search_combines_with_priority(run):
+    run("add", "--priority", "high", "pay rent")
+    run("add", "--priority", "low", "rent receipt")
+    assert run("list", "--search", "rent", "--priority", "high")[1] == (
+        "[ ] #1 (high, 0m) pay rent\n"
+    )
+
+
+def test_list_search_with_no_matching_title_prints_nothing_and_exits_0(run):
+    run("add", "pay rent")
+    assert run("list", "--search", "xyz") == (0, "", "")
+
+
 def test_list_unknown_priority_fails_names_the_choices_and_prints_no_tasks(run, capsys):
     run("add", "--priority", "high", "a")
     with pytest.raises(SystemExit) as exc:

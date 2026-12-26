@@ -105,6 +105,18 @@ def test_tasks_filters_by_priority_with_and_without_include_done(conn):
     assert store.tasks(conn, priority="medium") == []
 
 
+def test_tasks_search_matches_a_case_insensitive_substring_of_the_title(conn):
+    a = store.add(conn, "pay rent", "high")
+    store.add(conn, "buy milk")
+    c = store.add(conn, "Rent receipt", "low")
+    d = store.add(conn, "parent meeting")
+    store.complete(conn, d.id)
+    assert [t.id for t in store.tasks(conn, search="RENT")] == [a.id, c.id]
+    assert [t.id for t in store.tasks(conn, include_done=True, search="rent")] == [a.id, c.id, d.id]
+    assert [t.id for t in store.tasks(conn, priority="high", search="rent")] == [a.id]
+    assert store.tasks(conn, search="r%t") == []
+
+
 def test_set_priority_changes_only_the_priority(conn):
     task = store.add(conn, "a")
     store.complete(conn, task.id)

@@ -59,9 +59,14 @@ def get(conn: sqlite3.Connection, task_id: int) -> Task:
 
 
 def tasks(
-    conn: sqlite3.Connection, *, include_done: bool = False, priority: str | None = None
+    conn: sqlite3.Connection,
+    *,
+    include_done: bool = False,
+    priority: str | None = None,
+    search: str | None = None,
 ) -> list[Task]:
-    """Open tasks, oldest first; with include_done, finished ones too; with priority, only those."""
+    """Open tasks, oldest first; with include_done, finished ones too; with priority, only those;
+    with search, only those whose title contains it, ignoring case."""
     where, params = [], []
     if not include_done:
         where.append("done = 0")
@@ -69,7 +74,10 @@ def tasks(
         where.append("priority = ?")
         params.append(priority)
     query = "SELECT * FROM tasks" + (" WHERE " + " AND ".join(where) if where else "")
-    return [_task(row) for row in conn.execute(query + " ORDER BY id", params)]
+    found = [_task(row) for row in conn.execute(query + " ORDER BY id", params)]
+    if search is None:
+        return found
+    return [t for t in found if search.casefold() in t.title.casefold()]
 
 
 def edit(conn: sqlite3.Connection, task_id: int, title: str) -> Task:
