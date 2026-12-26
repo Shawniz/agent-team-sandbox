@@ -47,6 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     for name, text in [
         ("show", "show one task"),
         ("done", "mark a task finished"),
+        ("reopen", "mark a finished task open again"),
         ("rm", "remove a task"),
     ]:
         cmd = sub.add_parser(name, help=text)
@@ -79,6 +80,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "done":
             store.complete(conn, args.id)
             print(f"Completed #{args.id}")
+        elif args.command == "reopen":
+            store.reopen(conn, args.id)
+            print(f"Reopened #{args.id}")
         elif args.command == "rm":
             store.remove(conn, args.id)
             print(f"Removed #{args.id}")

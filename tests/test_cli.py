@@ -225,3 +225,24 @@ def test_an_unknown_priority_is_refused_and_keeps_the_old_one(run):
     _, out, err = run("list")
     assert out == "[ ] #1 (medium, 0m) buy milk\n"
     assert all(p in err for p in ("low", "medium", "high"))
+
+
+def test_reopen_makes_a_finished_task_open_keeping_id_title_priority_and_age(run, tmp_path, now):
+    run("list")
+    add_aged(tmp_path, now, "file taxes", timedelta(days=2), done=True, priority="high")
+    assert run("reopen", "1") == (0, "Reopened #1\n", "")
+    assert run("list")[1] == "[ ] #1 (high, 2d) file taxes\n"
+
+
+def test_reopen_on_an_open_task_succeeds_and_changes_nothing(run, tmp_path, now):
+    run("list")
+    add_aged(tmp_path, now, "file taxes", timedelta(days=2), priority="low")
+    assert run("reopen", "1")[0] == 0
+    assert run("list", "--all")[1] == "[ ] #1 (low, 2d) file taxes\n"
+
+
+def test_reopen_on_a_missing_task_fails_and_changes_nothing(run):
+    run("add", "buy", "milk")
+    run("done", "1")
+    assert run("reopen", "99") == (1, "", "tasks: no task #99\n")
+    assert run("list", "--all")[1] == "[x] #1 (medium, 0m) buy milk\n"
