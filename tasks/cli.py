@@ -44,6 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     ls = sub.add_parser("list", help="list open tasks")
     ls.add_argument("--all", action="store_true", help="include finished tasks")
     ls.add_argument("--priority", choices=store.PRIORITIES, help="only tasks of this priority")
+    ls.add_argument("--sort", choices=store.SORTS, help="order by this instead of age")
     for name, text in [
         ("show", "show one task"),
         ("done", "mark a task finished"),
@@ -60,7 +61,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Added #{task.id}: {task.title}")
         elif args.command == "list":
             now = _now()
-            for task in store.tasks(conn, include_done=args.all, priority=args.priority):
+            for task in store.tasks(
+                conn, include_done=args.all, priority=args.priority, sort=args.sort
+            ):
                 mark = "x" if task.done else " "
                 age = _age(task.created_at, now)
                 print(f"[{mark}] #{task.id} ({task.priority}, {age}) {task.title}")

@@ -1,3 +1,4 @@
+import re
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
@@ -195,6 +196,44 @@ def test_list_unknown_priority_fails_names_the_choices_and_prints_no_tasks(run, 
     assert exc.value.code != 0
     assert out == ""
     assert all(p in err for p in ("low", "medium", "high"))
+
+
+def add_mixed_priorities(run):
+    """Open tasks #1 (low), #2 (high), #3 (medium) and #4 (high)."""
+    for title, p in [("a", "low"), ("b", "high"), ("c", "medium"), ("d", "high")]:
+        run("add", "--priority", p, title)
+
+
+def test_list_sort_priority_shows_high_then_medium_then_low_oldest_first_within(run):
+    add_mixed_priorities(run)
+    assert run("list", "--sort", "priority") == (
+        0,
+        "[ ] #2 (high, 0m) b\n[ ] #4 (high, 0m) d\n[ ] #3 (medium, 0m) c\n[ ] #1 (low, 0m) a\n",
+        "",
+    )
+
+
+def test_list_without_sort_keeps_id_order(run):
+    add_mixed_priorities(run)
+    assert [line.split()[2] for line in run("list")[1].splitlines()] == ["#1", "#2", "#3", "#4"]
+
+
+def test_list_sort_priority_with_all_puts_finished_tasks_in_their_priority_position(run):
+    add_mixed_priorities(run)
+    run("done", "2")
+    assert run("list", "--sort", "priority", "--all")[1] == (
+        "[x] #2 (high, 0m) b\n[ ] #4 (high, 0m) d\n[ ] #3 (medium, 0m) c\n[ ] #1 (low, 0m) a\n"
+    )
+
+
+def test_list_unknown_sort_fails_names_priority_and_prints_no_tasks(run, capsys):
+    add_mixed_priorities(run)
+    with pytest.raises(SystemExit) as exc:
+        run("list", "--sort", "size")
+    out, err = capsys.readouterr()
+    assert exc.value.code != 0
+    assert out == ""
+    assert re.search(r"--sort: invalid choice: .*choose from .*priority", err)
 
 
 def test_priority_changes_it_and_keeps_id_title_and_age(run, tmp_path, now):
